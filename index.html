@@ -59,7 +59,7 @@ rt{font-size:.5em;color:var(--accent)}
 
   <section id="v-kuis" class="hidden">
     <div id="qstart">
-      <p class="muted">Kuis berisi kalimat contoh dari bagian ini. Pilih pola yang tepat sesuai terjemahan kalimat.</p>
+      <p class="muted">Latihan soal per bagian. Pilih pola bunpou yang tepat sesuai terjemahan kalimat.</p>
       <div class="row"><button class="btn" id="qbegin">Mulai kuis</button></div>
     </div>
     <div id="qwrap" class="hidden">
@@ -111,9 +111,6 @@ function renderHafal(){
       <div class="judul">${rubyHtml(bp.judul)}</div>
       <div class="lbl">Arti</div>
       <div class="val">${esc(bp.arti)}</div>
-      <div class="lbl">Pola (接続)</div>
-      <div class="val">${esc(bp.pola)}</div>
-      ${bp.catatan.map(c => `<div class="muted" style="margin-top:6px">${esc(c)}</div>`).join('')}
       <div class="lbl">Contoh</div>
       ${bp.contoh.map((x, k) => `
         <div class="jp">${k+1}. ${rubyHtml(x.jp)}</div>

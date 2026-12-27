@@ -4,8 +4,8 @@ Aplikasi web (PWA) untuk mempelajari bunpou JLPT N2 dari halaman 160–269.
 
 ## Isi aplikasi
 
-- **Hafalan:** bunpou per bagian (10 bunpou per bagian, bagian terakhir berisi 5). Setiap bunpou menampilkan judul dengan furigana, arti dalam bahasa Indonesia, pola (接続), catatan, dan contoh kalimat dengan furigana dan terjemahan.
-- **Kuis:** soal per bagian. Setiap soal menampilkan kalimat contoh (dengan furigana) dan terjemahannya, lalu pilih pola yang tepat. Jawaban benar diberi ✓, jawaban salah diberi ✗.
+- **Hafalan:** bunpou per bagian (10 bunpou per bagian, bagian terakhir berisi 5). Setiap bunpou menampilkan judul dengan furigana, arti dalam bahasa Indonesia, dan 2 contoh kalimat dengan furigana dan terjemahan.
+- **Kuis:** latihan soal per bagian, dibuat dari contoh kalimat. Setiap soal menampilkan kalimat (dengan furigana) dan terjemahannya, lalu pilih pola yang tepat. Jawaban benar diberi ✓, jawaban salah diberi ✗.
 
 ## Struktur file
 
