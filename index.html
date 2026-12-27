@@ -59,14 +59,14 @@ rt{font-size:.5em;color:var(--accent)}
 
   <section id="v-kuis" class="hidden">
     <div id="qstart">
-      <p class="muted">Latihan soal per bagian. Pilih pola bunpou yang tepat sesuai terjemahan kalimat.</p>
+      <p class="muted">Latihan soal dari buku per bagian. Pilih jawaban yang tepat. Terjemahan kalimat muncul setelah dijawab.</p>
       <div class="row"><button class="btn" id="qbegin">Mulai kuis</button></div>
     </div>
     <div id="qwrap" class="hidden">
       <div class="muted" id="qcount" style="text-align:center"></div>
       <div class="progress"><div id="qprog"></div></div>
       <div class="card">
-        <div class="muted" style="text-align:center">Pola apa yang tepat untuk kalimat ini?</div>
+        <div class="muted" style="text-align:center">Pilih jawaban yang tepat untuk tempat kosong（ ）</div>
         <div class="soal" id="qsoal"></div>
         <div class="terj" id="qterj" style="text-align:center;border:none;padding:0"></div>
       </div>
@@ -134,7 +134,7 @@ function renderQ(){
   $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
   $('#qprog').style.width = (S.qi / S.quiz.length * 100) + '%';
   $('#qsoal').innerHTML = rubyHtml(q.soal);
-  $('#qterj').textContent = q.terj;
+  $('#qterj').textContent = '';
   $('#qopts').innerHTML = q.pilihan.map((o, k) =>
     `<button class="opt" data-v="${esc(o)}"><span>${'abcd'[k]}. ${esc(o)}</span><span class="mk"></span></button>`).join('');
   $('#qopts').querySelectorAll('.opt').forEach(btn => btn.onclick = () => answer(btn));
@@ -160,7 +160,8 @@ function paint(chosen){
     if (btn.dataset.v === q.jawaban) { btn.classList.add('ok'); mk.textContent = '✓'; }
     else if (btn.dataset.v === chosen) { btn.classList.add('bad'); mk.textContent = '✗'; }
   });
-  $('#qinfo').textContent = 'Pola: ' + q.jawaban;
+  $('#qinfo').textContent = 'Jawaban: ' + q.jawaban;
+  $('#qterj').textContent = q.terj;
   $('#qnext').textContent = S.qi + 1 < S.quiz.length ? 'Berikutnya →' : 'Selesai';
   $('#qnext').classList.remove('hidden');
 }
