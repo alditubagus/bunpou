@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Bunpou N2</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--text:#e8eaf0;--muted:#8b93a7;--accent:#7aa2ff;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%}
+.hidden{display:none!important}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top,0) 16px 12px;z-index:5}
+header .wrap{padding-top:12px}
+h1{font-size:18px;margin:0 0 10px}
+nav{display:flex;gap:8px}
+nav button,.btn{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+nav button.active{border-color:var(--accent);color:var(--accent)}
+select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;width:100%;margin-top:10px}
+main{max-width:620px;margin:0 auto;padding:16px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.judul{font-size:24px;font-weight:600;margin:0 0 8px;line-height:1.9}
+rt{font-size:.5em;color:var(--accent)}
+.lbl{font-size:13px;color:var(--muted);margin-top:12px}
+.val{font-size:17px;margin-top:4px;line-height:1.7}
+.jp{font-size:19px;line-height:2.1;margin-top:6px}
+.terj{font-size:15px;color:var(--muted);margin-top:0;margin-bottom:12px;padding-left:10px;border-left:2px solid var(--line)}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:16px;cursor:pointer;text-align:left}
+.opt.ok{border-color:var(--ok);color:var(--ok)}
+.opt.bad{border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.mk{font-size:20px;font-weight:700;margin-left:12px}
+.progress{height:6px;background:var(--line);border-radius:4px;margin:14px 0;overflow:hidden}
+.progress div{height:100%;background:var(--accent);width:0;transition:width .2s}
+.soal{font-size:21px;line-height:2.1;text-align:center}
+.info{min-height:24px;margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Bunpou N2</h1>
+    <nav>
+      <button data-v="hafal" class="active">Hafalan</button>
+      <button data-v="kuis">Kuis</button>
+    </nav>
+    <select id="bagian" aria-label="Pilih bagian"></select>
+  </div>
+</header>
+
+<main>
+  <section id="v-hafal"><div id="hlist"></div></section>
+
+  <section id="v-kuis" class="hidden">
+    <div id="qstart">
+      <p class="muted">Kuis berisi kalimat contoh dari bagian ini. Pilih pola yang tepat sesuai terjemahan kalimat.</p>
+      <div class="row"><button class="btn" id="qbegin">Mulai kuis</button></div>
+    </div>
+    <div id="qwrap" class="hidden">
+      <div class="muted" id="qcount" style="text-align:center"></div>
+      <div class="progress"><div id="qprog"></div></div>
+      <div class="card">
+        <div class="muted" style="text-align:center">Pola apa yang tepat untuk kalimat ini?</div>
+        <div class="soal" id="qsoal"></div>
+        <div class="terj" id="qterj" style="text-align:center;border:none;padding:0"></div>
+      </div>
+      <div class="opts" id="qopts"></div>
+      <div class="info muted" id="qinfo"></div>
+      <div class="row"><button class="btn hidden" id="qnext"></button></div>
+    </div>
+    <div id="qdone" class="hidden">
+      <div class="card" style="text-align:center"><div class="judul" id="qresult"></div><p class="muted">Kuis selesai.</p></div>
+      <div class="row"><button class="btn" id="qagain">Kembali ke kuis</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// {漢字|かな} -> ruby
+const rubyHtml = s => {
+  let out = '', last = 0; const re = /\{([^|{}]+)\|([^{}]+)\}/g; let m;
+  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + `<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>`; last = re.lastIndex; }
+  return out + esc(s.slice(last));
+};
+let DATA, S = {bagian: 0, quiz: [], qi: 0, ans: [], score: 0};
+
+function show(v){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  $('#v-hafal').classList.toggle('hidden', v !== 'hafal');
+  $('#v-kuis').classList.toggle('hidden', v !== 'kuis');
+  if (v === 'hafal') renderHafal();
+}
+
+function renderSelect(){
+  $('#bagian').innerHTML = DATA.bagian.map((b, i) => `<option value="${i}">${esc(b.nama)}</option>`).join('');
+  $('#bagian').value = S.bagian;
+}
+
+function renderHafal(){
+  const b = DATA.bagian[S.bagian];
+  $('#hlist').innerHTML = b.bunpou.map(bp => `
+    <div class="card">
+      <div class="judul">${rubyHtml(bp.judul)}</div>
+      <div class="lbl">Arti</div>
+      <div class="val">${esc(bp.arti)}</div>
+      <div class="lbl">Pola (接続)</div>
+      <div class="val">${esc(bp.pola)}</div>
+      ${bp.catatan.map(c => `<div class="muted" style="margin-top:6px">${esc(c)}</div>`).join('')}
+      <div class="lbl">Contoh</div>
+      ${bp.contoh.map((x, k) => `
+        <div class="jp">${k+1}. ${rubyHtml(x.jp)}</div>
+        <div class="terj">${esc(x.terj)}</div>`).join('')}
+    </div>`).join('');
+  window.scrollTo(0, 0);
+}
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function startQuiz(){
+  const b = DATA.bagian[S.bagian];
+  S.quiz = shuffle(b.kuis.map(q => ({...q, pilihan: shuffle([...q.pilihan])})));
+  S.qi = 0; S.ans = []; S.score = 0;
+  $('#qstart').classList.add('hidden'); $('#qdone').classList.add('hidden'); $('#qwrap').classList.remove('hidden');
+  renderQ();
+}
+
+function renderQ(){
+  const q = S.quiz[S.qi];
+  $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
+  $('#qprog').style.width = (S.qi / S.quiz.length * 100) + '%';
+  $('#qsoal').innerHTML = rubyHtml(q.soal);
+  $('#qterj').textContent = q.terj;
+  $('#qopts').innerHTML = q.pilihan.map((o, k) =>
+    `<button class="opt" data-v="${esc(o)}"><span>${'abcd'[k]}. ${esc(o)}</span><span class="mk"></span></button>`).join('');
+  $('#qopts').querySelectorAll('.opt').forEach(btn => btn.onclick = () => answer(btn));
+  $('#qinfo').textContent = '';
+  $('#qnext').classList.add('hidden');
+  if (S.ans[S.qi]) paint(S.ans[S.qi].chosen);
+}
+
+function answer(btn){
+  if (S.ans[S.qi]) return;
+  const q = S.quiz[S.qi];
+  const chosen = btn.dataset.v;
+  S.ans[S.qi] = {chosen, ok: chosen === q.jawaban};
+  if (S.ans[S.qi].ok) S.score++;
+  paint(chosen);
+}
+
+function paint(chosen){
+  const q = S.quiz[S.qi];
+  $('#qopts').querySelectorAll('.opt').forEach(btn => {
+    btn.disabled = true;
+    const mk = btn.querySelector('.mk');
+    if (btn.dataset.v === q.jawaban) { btn.classList.add('ok'); mk.textContent = '✓'; }
+    else if (btn.dataset.v === chosen) { btn.classList.add('bad'); mk.textContent = '✗'; }
+  });
+  $('#qinfo').textContent = 'Pola: ' + q.jawaban;
+  $('#qnext').textContent = S.qi + 1 < S.quiz.length ? 'Berikutnya →' : 'Selesai';
+  $('#qnext').classList.remove('hidden');
+}
+
+function nextQ(){
+  if (S.qi + 1 < S.quiz.length) { S.qi++; renderQ(); return; }
+  $('#qwrap').classList.add('hidden');
+  $('#qresult').textContent = `${S.score} / ${S.quiz.length}`;
+  $('#qdone').classList.remove('hidden');
+}
+
+async function init(){
+  DATA = await fetch('bunpou.json').then(r => r.json());
+  S.bagian = 0;
+  renderSelect();
+  $('#bagian').onchange = () => { S.bagian = +$('#bagian').value; renderHafal(); renderQnew(); };
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+  $('#qbegin').onclick = startQuiz;
+  $('#qnext').onclick = nextQ;
+  $('#qagain').onclick = () => { $('#qdone').classList.add('hidden'); $('#qstart').classList.remove('hidden'); };
+  show('hafal');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+}
+
+function renderQnew(){
+  $('#qwrap').classList.add('hidden'); $('#qdone').classList.add('hidden'); $('#qstart').classList.remove('hidden');
+}
+
+init().catch(e => document.body.insertAdjacentHTML('beforeend', `<p style="padding:16px">Gagal memuat data: ${esc(e.message)}</p>`));
+</script>
+</body>
+</html>
