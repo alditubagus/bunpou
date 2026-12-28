@@ -49,6 +49,7 @@ rt{font-size:.5em;color:var(--accent)}
     <nav>
       <button data-v="hafal" class="active">Hafalan</button>
       <button data-v="kuis">Kuis</button>
+      <button data-v="bintang">Kuis Bintang</button>
     </nav>
     <select id="bagian" aria-label="Pilih bagian"></select>
   </div>
@@ -59,14 +60,14 @@ rt{font-size:.5em;color:var(--accent)}
 
   <section id="v-kuis" class="hidden">
     <div id="qstart">
-      <p class="muted">Latihan soal dari buku per bagian. Pilih jawaban yang tepat. Terjemahan kalimat muncul setelah dijawab.</p>
+      <p class="muted" id="qintro">Latihan soal dari buku per bagian. Pilih jawaban yang tepat. Terjemahan kalimat muncul setelah dijawab.</p>
       <div class="row"><button class="btn" id="qbegin">Mulai kuis</button></div>
     </div>
     <div id="qwrap" class="hidden">
       <div class="muted" id="qcount" style="text-align:center"></div>
       <div class="progress"><div id="qprog"></div></div>
       <div class="card">
-        <div class="muted" style="text-align:center">Pilih jawaban yang tepat untuk tempat kosong（ ）</div>
+        <div class="muted" id="qlabel2" style="text-align:center">Pilih jawaban yang tepat</div>
         <div class="soal" id="qsoal"></div>
         <div class="terj" id="qterj" style="text-align:center;border:none;padding:0"></div>
       </div>
@@ -90,12 +91,13 @@ const rubyHtml = s => {
   while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + `<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>`; last = re.lastIndex; }
   return out + esc(s.slice(last));
 };
-let DATA, S = {bagian: 0, quiz: [], qi: 0, ans: [], score: 0};
+let DATA, S = {bagian: 0, mode: 'kuis', quiz: [], qi: 0, ans: [], score: 0};
 
 function show(v){
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
   $('#v-hafal').classList.toggle('hidden', v !== 'hafal');
-  $('#v-kuis').classList.toggle('hidden', v !== 'kuis');
+  $('#v-kuis').classList.toggle('hidden', v === 'hafal');
+  if (v === 'kuis' || v === 'bintang') { S.mode = v; renderQnew(); }
   if (v === 'hafal') renderHafal();
 }
 
@@ -123,7 +125,8 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 function startQuiz(){
   const b = DATA.bagian[S.bagian];
-  S.quiz = shuffle(b.kuis.map(q => ({...q, pilihan: shuffle([...q.pilihan])})));
+  const src = S.mode === 'bintang' ? b.bintang : b.kuis;
+  S.quiz = shuffle(src.map(q => ({...q, pilihan: shuffle([...q.pilihan])})));
   S.qi = 0; S.ans = []; S.score = 0;
   $('#qstart').classList.add('hidden'); $('#qdone').classList.add('hidden'); $('#qwrap').classList.remove('hidden');
   renderQ();
@@ -133,10 +136,11 @@ function renderQ(){
   const q = S.quiz[S.qi];
   $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
   $('#qprog').style.width = (S.qi / S.quiz.length * 100) + '%';
+  $('#qlabel2').textContent = S.mode === 'bintang' ? 'Pilih kata yang tepat untuk mengisi ★' : 'Pilih jawaban yang tepat untuk tempat kosong（　）';
   $('#qsoal').innerHTML = rubyHtml(q.soal);
   $('#qterj').textContent = '';
   $('#qopts').innerHTML = q.pilihan.map((o, k) =>
-    `<button class="opt" data-v="${esc(o)}"><span>${'abcd'[k]}. ${esc(o)}</span><span class="mk"></span></button>`).join('');
+    `<button class="opt" data-v="${esc(o)}"><span>${'abcd'[k]}. ${rubyHtml(o)}</span><span class="mk"></span></button>`).join('');
   $('#qopts').querySelectorAll('.opt').forEach(btn => btn.onclick = () => answer(btn));
   $('#qinfo').textContent = '';
   $('#qnext').classList.add('hidden');
@@ -188,6 +192,9 @@ async function init(){
 
 function renderQnew(){
   $('#qwrap').classList.add('hidden'); $('#qdone').classList.add('hidden'); $('#qstart').classList.remove('hidden');
+  $('#qintro').textContent = S.mode === 'bintang'
+    ? 'Kuis Bintang: latihan soal ★ dari buku per bagian. Pilih kata yang tepat untuk mengisi ★. Terjemahan kalimat muncul setelah dijawab.'
+    : 'Latihan soal dari buku per bagian. Pilih jawaban yang tepat. Terjemahan kalimat muncul setelah dijawab.';
 }
 
 init().catch(e => document.body.insertAdjacentHTML('beforeend', `<p style="padding:16px">Gagal memuat data: ${esc(e.message)}</p>`));
