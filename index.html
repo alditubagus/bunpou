@@ -40,6 +40,8 @@ rt{font-size:.5em;color:var(--accent)}
 .progress div{height:100%;background:var(--accent);width:0;transition:width .2s}
 .soal{font-size:21px;line-height:2.1;text-align:center}
 .info{min-height:24px;margin-top:10px;text-align:center}
+.blank{display:inline-block;min-width:64px;border-bottom:2px solid var(--text);margin:0 4px;color:transparent}
+.star{display:inline-block;min-width:44px;text-align:center;font-weight:700;color:var(--accent);margin:0 4px;border-bottom:2px solid var(--accent)}
 </style>
 </head>
 <body>
@@ -125,8 +127,10 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 function startQuiz(){
   const b = DATA.bagian[S.bagian];
-  const src = S.mode === 'bintang' ? b.bintang : b.kuis;
-  S.quiz = shuffle(src.map(q => ({...q, pilihan: shuffle([...q.pilihan])})));
+  const src = (S.mode === 'bintang' ? b.bintang : b.kuis) || [];
+  if (!src.length) { $('#qintro').textContent = 'Soal belum tersedia untuk bagian ini. Pastikan bunpou.json sudah versi terbaru.'; return; }
+  // kuis bintang: urutan soal diacak, tetapi pilihan 1–4 tetap sesuai buku
+  S.quiz = shuffle(src.map(q => S.mode === 'bintang' ? {...q} : {...q, pilihan: shuffle([...q.pilihan])}));
   S.qi = 0; S.ans = []; S.score = 0;
   $('#qstart').classList.add('hidden'); $('#qdone').classList.add('hidden'); $('#qwrap').classList.remove('hidden');
   renderQ();
@@ -137,10 +141,10 @@ function renderQ(){
   $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
   $('#qprog').style.width = (S.qi / S.quiz.length * 100) + '%';
   $('#qlabel2').textContent = S.mode === 'bintang' ? 'Pilih kata yang tepat untuk mengisi ★' : 'Pilih jawaban yang tepat untuk tempat kosong（　）';
-  $('#qsoal').innerHTML = rubyHtml(q.soal);
+  $('#qsoal').innerHTML = rubyHtml(q.soal).replace(/\{\*\}/g, '<span class="star">★</span>').replace(/\{_\}/g, '<span class="blank">＿＿＿＿</span>');
   $('#qterj').textContent = '';
   $('#qopts').innerHTML = q.pilihan.map((o, k) =>
-    `<button class="opt" data-v="${esc(o)}"><span>${'abcd'[k]}. ${rubyHtml(o)}</span><span class="mk"></span></button>`).join('');
+    `<button class="opt" data-v="${esc(o)}"><span>${S.mode === 'bintang' ? (k+1) : 'abcd'[k]}. ${rubyHtml(o)}</span><span class="mk"></span></button>`).join('');
   $('#qopts').querySelectorAll('.opt').forEach(btn => btn.onclick = () => answer(btn));
   $('#qinfo').textContent = '';
   $('#qnext').classList.add('hidden');
