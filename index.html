@@ -40,6 +40,9 @@ rt{font-size:.5em;color:var(--accent)}
 .progress div{height:100%;background:var(--accent);width:0;transition:width .2s}
 .soal{font-size:21px;line-height:2.1;text-align:center}
 .info{min-height:24px;margin-top:10px;text-align:center}
+.hl{color:var(--hc);font-weight:700}
+.hl-title{color:var(--hc)}
+.hl-arti{color:var(--hc);font-weight:600}
 .blank{display:inline-block;min-width:64px;border-bottom:2px solid var(--text);margin:0 4px;color:transparent}
 .star{display:inline-block;min-width:44px;text-align:center;font-weight:700;color:var(--accent);margin:0 4px;border-bottom:2px solid var(--accent)}
 </style>
@@ -110,15 +113,16 @@ function renderSelect(){
 
 function renderHafal(){
   const b = DATA.bagian[S.bagian];
+  const hl = t => t.replace(/\u0001/g, '<span class="hl">').replace(/\u0002/g, '</span>');
   $('#hlist').innerHTML = b.bunpou.map(bp => `
-    <div class="card">
-      <div class="judul">${rubyHtml(bp.judul)}</div>
+    <div class="card" style="--hc:${bp.warna}">
+      <div class="judul hl-title">${rubyHtml(bp.judul)}</div>
       <div class="lbl">Arti</div>
-      <div class="val">${esc(bp.arti)}</div>
+      <div class="val hl-arti">${esc(bp.arti)}</div>
       <div class="lbl">Contoh</div>
       ${bp.contoh.map((x, k) => `
-        <div class="jp">${k+1}. ${rubyHtml(x.jp)}</div>
-        <div class="terj">${esc(x.terj)}</div>`).join('')}
+        <div class="jp">${k+1}. ${hl(rubyHtml(x.jp_hl || x.jp))}</div>
+        <div class="terj">${hl(esc(x.terj_hl || x.terj))}</div>`).join('')}
     </div>`).join('');
   window.scrollTo(0, 0);
 }

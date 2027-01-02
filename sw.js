@@ -1,4 +1,4 @@
-const CACHE = 'bunpou-n2-v1';
+const CACHE = 'bunpou-n2-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon.svg', 'bunpou.json'];
 
 self.addEventListener('install', e => {
